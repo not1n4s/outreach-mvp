@@ -26,6 +26,8 @@ python -m pytest
 
 ## Schemas
 
+This repository contains generated JSON Schemas for the evidence contract and Niche Knowledge Pack contract. Regenerate them from the canonical Pydantic models with:
+
 ```bash
 python scripts/export_schemas.py
 ```

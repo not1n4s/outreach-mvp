@@ -1,0 +1,754 @@
+{
+  "$defs": {
+    "CommercialRelevance": {
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "title": "CommercialRelevance",
+      "type": "string"
+    },
+    "FactEvidenceRecord": {
+      "additionalProperties": false,
+      "description": "A directly observed fact supported by source evidence.",
+      "properties": {
+        "based_on": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 0,
+          "title": "Based On",
+          "type": "array"
+        },
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "classification": {
+          "const": "FACT",
+          "title": "Classification",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rationale"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceEvidence"
+        }
+      },
+      "required": [
+        "id",
+        "claim",
+        "confidence",
+        "classification",
+        "source"
+      ],
+      "title": "FactEvidenceRecord",
+      "type": "object"
+    },
+    "InferenceEvidenceRecord": {
+      "additionalProperties": false,
+      "description": "A reasoned inference based on one or more evidence records.",
+      "properties": {
+        "based_on": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Based On",
+          "type": "array"
+        },
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "classification": {
+          "const": "INFERENCE",
+          "title": "Classification",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "source": {
+          "default": null,
+          "title": "Source",
+          "type": "null"
+        }
+      },
+      "required": [
+        "id",
+        "claim",
+        "confidence",
+        "classification",
+        "based_on",
+        "rationale"
+      ],
+      "title": "InferenceEvidenceRecord",
+      "type": "object"
+    },
+    "PainPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "commercial_relevance": {
+          "$ref": "#/$defs/CommercialRelevance"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "commercial_relevance",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "PainPoint",
+      "type": "object"
+    },
+    "Priority": {
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "ProspectProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "disqualifying_signal_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Disqualifying Signal Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "qualifying_signal_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Qualifying Signal Ids",
+          "type": "array"
+        },
+        "recommended_service_opportunity_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Recommended Service Opportunity Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "description",
+        "qualifying_signal_ids",
+        "disqualifying_signal_ids",
+        "recommended_service_opportunity_ids",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "ProspectProfile",
+      "type": "object"
+    },
+    "ProspectProfiles": {
+      "additionalProperties": false,
+      "properties": {
+        "healthy_high_value": {
+          "$ref": "#/$defs/ProspectProfile"
+        },
+        "healthy_mid_value": {
+          "$ref": "#/$defs/ProspectProfile"
+        },
+        "reject": {
+          "$ref": "#/$defs/ProspectProfile"
+        },
+        "struggling_viable": {
+          "$ref": "#/$defs/ProspectProfile"
+        }
+      },
+      "required": [
+        "healthy_high_value",
+        "healthy_mid_value",
+        "struggling_viable",
+        "reject"
+      ],
+      "title": "ProspectProfiles",
+      "type": "object"
+    },
+    "ResearchQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "purpose": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Purpose",
+          "type": "string"
+        },
+        "question": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "purpose",
+        "priority"
+      ],
+      "title": "ResearchQuestion",
+      "type": "object"
+    },
+    "ScoringDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "weight": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "weight",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "ScoringDimension",
+      "type": "object"
+    },
+    "ScoringModel": {
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "items": {
+            "$ref": "#/$defs/ScoringDimension"
+          },
+          "minItems": 1,
+          "title": "Dimensions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimensions"
+      ],
+      "title": "ScoringModel",
+      "type": "object"
+    },
+    "ServiceOpportunity": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "problem_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Problem Ids",
+          "type": "array"
+        },
+        "rationale": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "service_name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Service Name",
+          "type": "string"
+        },
+        "target_profiles": {
+          "items": {
+            "$ref": "#/$defs/ServiceTargetProfile"
+          },
+          "minItems": 1,
+          "title": "Target Profiles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "service_name",
+        "problem_ids",
+        "target_profiles",
+        "rationale",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "ServiceOpportunity",
+      "type": "object"
+    },
+    "ServiceTargetProfile": {
+      "enum": [
+        "healthy_high_value",
+        "healthy_mid_value",
+        "struggling_viable"
+      ],
+      "title": "ServiceTargetProfile",
+      "type": "string"
+    },
+    "Signal": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "Signal",
+      "type": "object"
+    },
+    "SourceEvidence": {
+      "additionalProperties": false,
+      "description": "Directly observed source evidence supporting a FACT.",
+      "properties": {
+        "evidence_text": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Evidence Text",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source_type": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Source Type",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "source_type",
+        "retrieved_at",
+        "evidence_text"
+      ],
+      "title": "SourceEvidence",
+      "type": "object"
+    },
+    "SupportedFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence_ids": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "statement": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "evidence_ids",
+        "confidence"
+      ],
+      "title": "SupportedFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Canonical structured output contract for Niche Intelligence.",
+  "properties": {
+    "available_services": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Available Services",
+      "type": "array"
+    },
+    "business_model": {
+      "items": {
+        "$ref": "#/$defs/SupportedFinding"
+      },
+      "title": "Business Model",
+      "type": "array"
+    },
+    "buying_signals": {
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "title": "Buying Signals",
+      "type": "array"
+    },
+    "common_pain_points": {
+      "items": {
+        "$ref": "#/$defs/PainPoint"
+      },
+      "title": "Common Pain Points",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "customer_acquisition": {
+      "items": {
+        "$ref": "#/$defs/SupportedFinding"
+      },
+      "title": "Customer Acquisition",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "geography": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Geography",
+      "type": "string"
+    },
+    "industry_economics": {
+      "items": {
+        "$ref": "#/$defs/SupportedFinding"
+      },
+      "title": "Industry Economics",
+      "type": "array"
+    },
+    "negative_signals": {
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "title": "Negative Signals",
+      "type": "array"
+    },
+    "niche": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Niche",
+      "type": "string"
+    },
+    "prospect_profiles": {
+      "$ref": "#/$defs/ProspectProfiles"
+    },
+    "research_questions": {
+      "items": {
+        "$ref": "#/$defs/ResearchQuestion"
+      },
+      "title": "Research Questions",
+      "type": "array"
+    },
+    "schema_version": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scoring_model": {
+      "$ref": "#/$defs/ScoringModel"
+    },
+    "service_opportunities": {
+      "items": {
+        "$ref": "#/$defs/ServiceOpportunity"
+      },
+      "title": "Service Opportunities",
+      "type": "array"
+    },
+    "source_evidence": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "FACT": "#/$defs/FactEvidenceRecord",
+            "INFERENCE": "#/$defs/InferenceEvidenceRecord"
+          },
+          "propertyName": "classification"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/FactEvidenceRecord"
+          },
+          {
+            "$ref": "#/$defs/InferenceEvidenceRecord"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Source Evidence",
+      "type": "array"
+    },
+    "timing_signals": {
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "title": "Timing Signals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "niche",
+    "geography",
+    "available_services",
+    "generated_at",
+    "business_model",
+    "industry_economics",
+    "customer_acquisition",
+    "common_pain_points",
+    "buying_signals",
+    "negative_signals",
+    "timing_signals",
+    "prospect_profiles",
+    "service_opportunities",
+    "scoring_model",
+    "research_questions",
+    "source_evidence",
+    "confidence"
+  ],
+  "title": "NicheKnowledgePack",
+  "type": "object"
+}
