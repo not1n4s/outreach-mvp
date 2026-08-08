@@ -1,0 +1,25 @@
+# OUTREACH MVP
+
+OUTREACH MVP is a local-first sales intelligence and outreach system for one operator. Its purpose is to turn a niche, geography, and available services into prioritized, evidence-backed prospects with explainable recommendations.
+
+Current phase: Phase 0 Foundation.
+
+First product milestone: Phase 1 Niche Intelligence Engine.
+
+Discovery, qualification, audit, outreach, learning, UI, n8n workflows, database schema, and LLM runtime integrations are not implemented yet.
+
+## Local Development
+
+Requires Python 3.11+.
+
+```bash
+python -m venv .venv
+.\.venv\Scripts\activate
+python -m pip install -e ".[dev]"
+```
+
+## Tests
+
+```bash
+python -m pytest
+```

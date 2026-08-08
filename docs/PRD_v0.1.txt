@@ -1,0 +1,753 @@
+OUTREACH MVP — PRODUCT REQUIREMENTS DOCUMENT
+Version: 0.1
+Date: 8 August 2026
+Status: Approved for initial build
+
+============================================================
+1. PRODUCT SUMMARY
+============================================================
+
+OUTREACH MVP is a local-first, zero-new-cost sales intelligence and outreach system.
+
+The system accepts a niche, geography, and the services/capabilities available to the operator. It learns enough about the niche to define what a valuable prospect looks like, discovers a large pool of businesses, filters and scores them, deeply audits the strongest candidates, recommends an appropriate offer, drafts evidence-based outreach, and records outcomes so targeting can improve over time.
+
+The immediate business objective is to help generate the first $10,000 in cumulative revenue without introducing new paid software/API/infrastructure costs before the first sale.
+
+============================================================
+2. PRIMARY USER
+============================================================
+
+One operator.
+
+This is an internal tool first.
+
+V1 is NOT a SaaS product and does not require:
+- multi-user accounts
+- public signup
+- billing
+- team permissions
+- polished customer-facing dashboard
+
+============================================================
+3. PROBLEM
+============================================================
+
+Manual prospecting is slow and wasteful because:
+- large amounts of time can be spent researching companies that never reply
+- generic outreach produces weak response
+- useful company-specific research is expensive in human time
+- prospect quality varies widely
+- one fixed offer does not suit every business
+- manual processes make consistent outreach difficult
+
+The system should reduce manual effort by researching the niche once, discovering hundreds of businesses, filtering them using structured criteria, and reserving deep analysis/human attention for the strongest prospects.
+
+============================================================
+4. CORE PRODUCT GOAL
+============================================================
+
+Turn:
+
+NICHE + GEOGRAPHY + AVAILABLE SERVICES
+
+into:
+
+A PRIORITIZED, EVIDENCE-BACKED SET OF ACTIONABLE PROSPECTS WITH RECOMMENDED OFFERS AND OUTREACH ANGLES.
+
+============================================================
+5. HARD CONSTRAINTS
+============================================================
+
+1. New infrastructure/software/API spend before first sale: $0 target.
+2. Existing ChatGPT/Codex access may be used for development and manual high-value reasoning.
+3. Existing n8n Docker environment remains in use.
+4. Runtime architecture must not depend on ChatGPT being manually open.
+5. Paid external dependencies must not be introduced without explicit approval.
+6. Prefer local/open-source components where practical.
+7. External providers must be replaceable through adapters/interfaces where practical.
+8. All important prospect decisions must be explainable.
+9. Important claims must preserve FACT vs INFERENCE distinction.
+10. Explicit opt-outs/suppression must always be honored.
+11. Business logic should live in version-controlled application code rather than being buried in giant n8n workflows.
+12. Do not build UI unless it materially helps the MVP.
+
+============================================================
+6. SYSTEM MODULES
+============================================================
+
+MODULE 1 — NICHE INTELLIGENCE ENGINE
+MODULE 2 — BUSINESS DISCOVERY ENGINE
+MODULE 3 — QUALIFICATION ENGINE
+MODULE 4 — DEEP AUDIT ENGINE
+MODULE 5 — OUTREACH ENGINE
+MODULE 6 — LEARNING / PERFORMANCE ENGINE
+
+Modules must be separable and testable.
+
+============================================================
+7. MODULE 1: NICHE INTELLIGENCE ENGINE
+============================================================
+
+Purpose:
+Automatically create a structured understanding of a selected niche.
+
+Inputs:
+- niche
+- geography
+- available services/capabilities
+- optional campaign constraints
+
+Required output:
+Niche Knowledge Pack
+
+The engine should determine, where evidence permits:
+- industry/business model
+- common services
+- customer acquisition patterns
+- high-value pains
+- business economics relevant to targeting
+- likely customer/lead value
+- typical technology/processes
+- buying signals
+- growth signals
+- negative signals
+- timing/trigger signals
+- likely decision makers
+- prospect types
+- rejection criteria
+- service/offer opportunities
+- questions the discovery/audit modules should inspect
+- proposed scoring dimensions/weights
+- confidence and source evidence
+
+Required behavior:
+- Must work across unrelated niches without changing application code.
+- Must not simply generate generic industry prose.
+- Must output structured data suitable for downstream automation.
+- Must explain important conclusions.
+- Must retain source evidence.
+- Must distinguish observed facts from inference.
+
+Phase 1 acceptance test:
+Run with at least:
+A. HVAC contractors — Ohio
+B. Dental clinics — Florida
+C. Banquet halls — Texas
+
+All three must produce clearly niche-specific packs with no code modification between runs.
+
+============================================================
+8. NICHE KNOWLEDGE PACK — INITIAL CONTRACT
+============================================================
+
+Conceptual fields:
+
+- niche
+- geography
+- generated_at
+- business_model
+- industry_economics
+- customer_acquisition
+- common_pain_points[]
+- buying_signals[]
+- negative_signals[]
+- timing_signals[]
+- prospect_profiles
+    - healthy_high_value
+    - healthy_mid_value
+    - struggling_viable
+    - reject
+- service_opportunities[]
+- scoring_model
+- research_questions[]
+- source_evidence[]
+- confidence
+
+Exact JSON Schema will be finalized during Phase 0/1.
+
+============================================================
+9. MODULE 2: BUSINESS DISCOVERY ENGINE
+============================================================
+
+Purpose:
+Build a broad raw prospect pool efficiently.
+
+Initial target:
+Approximately 200–350 businesses per campaign/batch.
+
+Inputs:
+- Niche Knowledge Pack
+- geography
+- target count
+
+Initial collected fields:
+- business name
+- website
+- phone
+- location
+- category
+- public rating
+- review count
+- opening hours if available
+- public social links if available
+- source URL/source type
+- timestamps
+- other cheap/basic signals
+
+Required processing:
+- normalize business identity
+- deduplicate
+- identify obviously closed/dead records
+- validate category/geography
+- persist raw records
+
+Do NOT deeply audit every discovered business.
+
+============================================================
+10. MODULE 3: QUALIFICATION ENGINE
+============================================================
+
+Purpose:
+Reduce the raw pool to a smaller, commercially useful shortlist.
+
+Initial conceptual flow:
+
+200–350 raw
+-> hard validation
+-> plausible candidates
+-> cheap/basic enrichment
+-> scoring
+-> roughly 35–50 shortlist
+
+Generic scoring dimensions:
+- pain/opportunity
+- commercial value
+- ability to pay/business health
+- accessibility
+- timing/trigger
+- solution fit
+- evidence confidence
+
+The Niche Intelligence Engine may adjust weights by niche.
+
+Required output per shortlisted business:
+- component scores
+- total score
+- classification
+- recommended commercial tier
+- reasons
+- supporting evidence
+- confidence
+
+Hard rejection examples:
+- permanently closed
+- outside geography
+- duplicate
+- clearly irrelevant category
+- explicit suppression/unsubscribe
+- clearly dead business
+
+============================================================
+11. PROSPECT COMMERCIAL CLASSES
+============================================================
+
+A1 — HEALTHY + HIGH-VALUE PROBLEM
+Likely premium solution.
+
+A2 — HEALTHY + MODERATE PROBLEM
+Likely mid-tier solution.
+
+B1 — STRUGGLING BUT VIABLE + STRONG PROBLEM
+Likely standardized rescue package / lower-cost offer.
+
+B2 — STRUGGLING BUT VIABLE + SMALLER PROBLEM
+Lower-priority/lower-cost offer.
+
+C — WEAK OPPORTUNITY
+May remain in database but generally not contacted first.
+
+D — REJECT
+Do not pursue.
+
+Important:
+The system must not reject struggling businesses merely because they are small or imperfect. It must look for signs of commercial life.
+
+============================================================
+12. STRUGGLING-BUT-VIABLE LOGIC
+============================================================
+
+Positive viability signals may include:
+- recent reviews
+- current operating hours
+- owner replies
+- active phone
+- active Google profile
+- recent social activity
+- clear current services
+- evidence of recent customers
+- hiring
+- active marketing
+
+Negative/dead signals:
+- disconnected phone
+- no recent activity
+- abandoned business profiles
+- no current customers evident
+- long-dead website/social
+- closed listing
+- unreachable owner/decision maker
+
+The system should differentiate “needs help and can still act” from “effectively dead.”
+
+============================================================
+13. MODULE 4: DEEP AUDIT ENGINE
+============================================================
+
+Purpose:
+Spend more research effort only on shortlisted businesses.
+
+Possible inspected areas:
+- homepage
+- contact
+- about
+- service pages
+- booking/scheduling
+- FAQ
+- pricing
+- landing pages
+- review patterns
+- public marketing signals
+- visible technology/processes
+
+Possible opportunity signals:
+- no website
+- outdated website
+- poor mobile UX
+- broken form
+- no booking
+- no live chat
+- phone-first conversion
+- no visible after-hours capture
+- weak CTA
+- no clear lead follow-up
+- bad communication-related reviews
+- strong ads/marketing with weak capture
+- growth/expansion
+- poor review-management process
+
+The deep audit can raise or lower the qualification score.
+
+Final contact priority should be determined after deep audit.
+
+============================================================
+14. FACT / INFERENCE / CLAIM POLICY
+============================================================
+
+Every meaningful audit conclusion should distinguish:
+
+FACT:
+Directly observed from a source.
+
+INFERENCE:
+Reasonable conclusion based on facts.
+
+UNSUPPORTED CLAIM:
+Not allowed in final sales messaging.
+
+Recommended evidence record:
+- claim
+- classification
+- source_url
+- source_type
+- retrieved_at
+- evidence_text
+- confidence
+
+The system must never invent revenue loss, staffing, ad spend, technology, or other company facts without evidence.
+
+============================================================
+15. OPPORTUNITY CARD
+============================================================
+
+Required conceptual output:
+
+- business identity
+- final score
+- classification
+- why they fit
+- observed problems
+- best-fit offer
+- primary outreach angle
+- secondary angle
+- decision maker/contact if found
+- facts
+- inferences
+- evidence references
+- evidence confidence
+- do_not_contact status
+
+============================================================
+16. MODULE 5: OUTREACH ENGINE
+============================================================
+
+Purpose:
+Turn Opportunity Cards into disciplined outreach.
+
+Flow:
+1. choose appropriate offer
+2. choose evidence-backed angle
+3. generate message
+4. verify factual claims
+5. check suppression/compliance
+6. human approval initially
+7. send
+8. schedule follow-up
+9. record reply/outcome
+
+Do not use fake personalization.
+
+Initial human approval is required before outbound automation becomes trusted.
+
+============================================================
+17. RESPONSE CLASSIFICATION
+============================================================
+
+Initial categories:
+- positive
+- question
+- objection
+- not_now
+- not_interested
+- wrong_person
+- unsubscribe
+- out_of_office
+- unknown
+
+Positive or material responses should escalate to the operator.
+
+V1 must not autonomously negotiate/close material contracts.
+
+============================================================
+18. MODULE 6: LEARNING ENGINE
+============================================================
+
+Track from day one:
+- niche
+- business characteristics
+- scores
+- commercial class
+- offer
+- outreach angle
+- send date
+- reply
+- meeting
+- sale
+- price
+- revenue
+- objection
+- loss reason
+- unsubscribe
+
+Later analytics:
+- reply rate by class
+- meeting rate
+- close rate
+- revenue by niche
+- revenue by offer
+- performance by score band
+- performance by pain type
+- performance by trigger
+- revenue per 100 contacted prospects
+
+Long-term objective:
+Use real outcomes to update scoring assumptions.
+
+============================================================
+19. INITIAL STACK
+============================================================
+
+Already available:
+- n8n via Docker
+- ChatGPT
+- Codex
+- local computer
+- internet
+
+Core preferred MVP components:
+- Python
+- SQLite
+- Playwright
+- Git/GitHub
+- existing n8n Docker environment
+
+Optional/deferred:
+- Ollama
+- SearXNG
+- other local/open-source providers
+
+Do not install optional components merely because they are available.
+
+============================================================
+20. OLLAMA POLICY
+============================================================
+
+Ollama is deferred.
+
+Initial development may use ChatGPT as a reference intelligence model while deterministic runtime pieces are built.
+
+When autonomous runtime reasoning is required:
+- evaluate local/Ollama model
+- compare against reference test outputs
+- retain only if quality is sufficient
+
+Architecture should allow an AI provider abstraction later.
+
+============================================================
+21. N8N ARCHITECTURE
+============================================================
+
+n8n is the orchestrator.
+
+Use n8n for:
+- triggering
+- scheduling
+- moving data
+- invoking Python/services
+- retries
+- approvals
+- notifications
+- email workflow
+- response workflow
+
+Avoid storing all core business logic in n8n Code nodes.
+
+Suggested workflow families:
+WF-001 Project Intake
+WF-010..013 Niche Intelligence
+WF-020..023 Discovery
+WF-030..032 Qualification
+WF-040..042 Deep Audit
+WF-050..053 Outreach
+WF-060..062 Replies
+WF-070..071 Outcomes/Learning
+
+============================================================
+22. APPLICATION / REPOSITORY DIRECTION
+============================================================
+
+Suggested structure:
+
+outreach-mvp/
+  docs/
+  app/
+    config/
+    database/
+    models/
+    niche_intelligence/
+    discovery/
+    qualification/
+    audit/
+    outreach/
+    learning/
+  prompts/
+  schemas/
+  workflows/n8n/
+  scripts/
+  tests/
+  data/
+
+Exact structure may change for good engineering reasons.
+
+============================================================
+23. DATABASE
+============================================================
+
+Use SQLite initially.
+
+Possible tables:
+- projects
+- niches
+- niche_sources
+- niche_findings
+- niche_packs
+- businesses
+- business_sources
+- business_evidence
+- qualification_scores
+- audit_results
+- opportunities
+- contacts
+- campaigns
+- messages
+- responses
+- suppression_list
+- outcomes
+- system_feedback
+
+Do not introduce PostgreSQL/Redis/vector DB/etc. until required.
+
+============================================================
+24. DEVELOPMENT RULES FOR CODEX
+============================================================
+
+Create an AGENTS.md that tells Codex:
+
+1. Read the PRD before architecture changes.
+2. No paid dependency without explicit approval.
+3. Prefer local/open-source.
+4. Keep providers replaceable.
+5. Put business logic in code, not giant n8n workflows.
+6. AI outputs use structured schemas.
+7. Never invent evidence.
+8. Preserve FACT vs INFERENCE.
+9. Scores must be explainable.
+10. External calls need timeout/retry/error/logging.
+11. Never expose credentials.
+12. Add tests.
+13. No UI unless requested.
+14. Do not modify unrelated modules.
+15. Keep components modular.
+
+============================================================
+25. PHASES
+============================================================
+
+PHASE 0 — FOUNDATION
+- repository
+- documentation
+- configuration
+- SQLite
+- Python environment
+- Playwright
+- logging
+- tests
+- schema contracts
+- n8n/Python integration convention
+
+PHASE 1 — NICHE INTELLIGENCE ENGINE
+First real product milestone.
+
+PHASE 2 — BUSINESS DISCOVERY
+
+PHASE 3 — QUALIFICATION
+
+PHASE 4 — DEEP AUDIT
+
+PHASE 5 — OUTREACH
+
+PHASE 6 — RESPONSE HANDLING
+
+PHASE 7 — LEARNING / PERFORMANCE
+
+Do not skip ahead merely because later modules are more exciting.
+
+============================================================
+26. PHASE 0 ACCEPTANCE CRITERIA
+============================================================
+
+Phase 0 is complete when:
+- repository is initialized and clean
+- documented architecture exists
+- configuration is environment-based
+- local SQLite database initializes reliably
+- migrations/schema setup is reproducible
+- evidence and Niche Pack schemas exist
+- logging exists
+- tests run successfully
+- n8n has a clear method to invoke the application
+- no secrets are committed
+- no unnecessary paid/external dependency has been added
+
+============================================================
+27. PHASE 1 ACCEPTANCE CRITERIA
+============================================================
+
+Given:
+- niche
+- geography
+- available services
+
+The system produces:
+- structured Niche Knowledge Pack
+- evidence records
+- pain points
+- buying signals
+- negative signals
+- timing signals
+- prospect classes
+- offer-fit logic
+- scoring model
+- confidence
+
+Test at minimum:
+- HVAC / Ohio
+- Dental Clinics / Florida
+- Banquet Halls / Texas
+
+No code change allowed between niche runs.
+
+============================================================
+28. NON-GOALS FOR V1
+============================================================
+
+Do not build:
+- SaaS billing
+- public signup
+- multi-user permissions
+- mobile app
+- polished dashboard
+- complex CRM
+- Vapi-first architecture
+- automated LinkedIn spam
+- mass emailing
+- autonomous closing
+- custom ML training
+- paid enrichment stack
+- excessive cloud infrastructure
+
+============================================================
+29. SUCCESS METRICS
+============================================================
+
+Technical early success:
+- reliable niche pack generation
+- reliable structured evidence
+- explainable scores
+- repeatable local execution
+- modular workflows
+- data retained for learning
+
+Commercial success:
+1. first reply
+2. first meeting
+3. first paid sale
+4. repeatable sale
+5. $10,000 cumulative revenue
+
+The technical system exists to serve these commercial milestones.
+
+============================================================
+30. FIRST BUILD INSTRUCTION
+============================================================
+
+Begin with Phase 0 and only the minimum Phase 1 scaffolding.
+
+First deliverables:
+1. repository structure
+2. PRD + architecture documentation
+3. AGENTS.md
+4. config conventions
+5. evidence JSON schema
+6. Niche Knowledge Pack JSON schema
+7. SQLite schema/migrations
+8. test strategy
+9. minimal n8n-to-Python interface
+10. Niche Intelligence Engine interface/contract
+
+Then implement the smallest end-to-end Phase 1 slice.
+
+DO NOT proceed to Discovery/Qualification/Outreach until Phase 1 is demonstrably working.
+
+============================================================
+END OF PRD
+============================================================
