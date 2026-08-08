@@ -16,4 +16,6 @@ Approved boundaries for the current foundation:
 
 The selected Python package layout is `src/outreach_mvp`. The PRD mentioned `app/` as a possible structure, but this foundation uses the standard `src/` layout to keep imports, packaging, and tests explicit.
 
+SQLite persistence is implemented with Python's standard-library `sqlite3`. Migrations are numbered forward-only SQL files, and `PRAGMA user_version` tracks the applied schema version. The current Phase 1 persistence tables are `projects`, `niche_runs`, `evidence_records`, and `niche_packs`; final Niche Knowledge Pack snapshots are persisted as validated JSON.
+
 Later modules are intentionally not designed in detail here. They should be added only when their phase is approved.

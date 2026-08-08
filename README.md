@@ -6,7 +6,7 @@ Current phase: Phase 0 Foundation.
 
 First product milestone: Phase 1 Niche Intelligence Engine.
 
-Discovery, qualification, audit, outreach, learning, UI, n8n workflows, database schema, and LLM runtime integrations are not implemented yet.
+Discovery, qualification, audit, outreach, learning, UI, n8n workflows, and LLM runtime integrations are not implemented yet.
 
 ## Local Development
 
@@ -22,6 +22,14 @@ python -m pip install -e ".[dev]"
 
 ```bash
 python -m pytest
+```
+
+## Database
+
+Initialize or migrate the configured local SQLite database with:
+
+```bash
+python scripts/init_db.py
 ```
 
 ## Schemas
