@@ -6,7 +6,7 @@ import sqlite3
 from pydantic import ValidationError
 import pytest
 
-from outreach_mvp.database.connection import open_connection
+from outreach_mvp.database.connection import connection_scope
 from outreach_mvp.database.migrations import apply_migrations
 from outreach_mvp.database.repositories import (
     CorruptDataError,
@@ -35,7 +35,7 @@ COMPLETED_AT = datetime(2026, 8, 9, 12, 30, tzinfo=timezone.utc)
 
 @pytest.fixture
 def connection(tmp_path):
-    with open_connection(tmp_path / "outreach.db") as conn:
+    with connection_scope(tmp_path / "outreach.db") as conn:
         apply_migrations(conn)
         yield conn
 

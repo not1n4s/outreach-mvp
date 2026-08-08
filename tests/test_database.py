@@ -4,21 +4,21 @@ import sqlite3
 
 import pytest
 
-from outreach_mvp.database.connection import open_connection
+from outreach_mvp.database.connection import connection_scope
 from outreach_mvp.database.migrations import apply_migrations, get_schema_version
 
 
 def test_empty_temp_path_creates_database_successfully(tmp_path) -> None:
     db_path = tmp_path / "nested" / "outreach.db"
 
-    with open_connection(db_path) as connection:
+    with connection_scope(db_path) as connection:
         apply_migrations(connection)
 
     assert db_path.exists()
 
 
 def test_initial_migration_produces_expected_four_tables(tmp_path) -> None:
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         apply_migrations(connection)
         tables = {
             row["name"]
@@ -41,14 +41,14 @@ def test_initial_migration_produces_expected_four_tables(tmp_path) -> None:
 
 
 def test_user_version_becomes_one(tmp_path) -> None:
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         apply_migrations(connection)
 
         assert get_schema_version(connection) == 1
 
 
 def test_running_migrations_twice_is_idempotent(tmp_path) -> None:
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         first_version = apply_migrations(connection)
         second_version = apply_migrations(connection)
         project_count = connection.execute(
@@ -61,7 +61,7 @@ def test_running_migrations_twice_is_idempotent(tmp_path) -> None:
 
 
 def test_foreign_keys_pragma_is_enabled(tmp_path) -> None:
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         enabled = connection.execute("PRAGMA foreign_keys").fetchone()[0]
 
     assert enabled == 1
@@ -72,7 +72,7 @@ def test_malformed_migration_filename_fails(tmp_path) -> None:
     migrations_dir.mkdir()
     (migrations_dir / "bad_name.sql").write_text("SELECT 1;", encoding="utf-8")
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         with pytest.raises(ValueError, match="Malformed migration filename"):
             apply_migrations(connection, migrations_dir)
 
@@ -83,7 +83,7 @@ def test_duplicate_migration_version_fails(tmp_path) -> None:
     (migrations_dir / "001_first.sql").write_text("SELECT 1;", encoding="utf-8")
     (migrations_dir / "001_second.sql").write_text("SELECT 2;", encoding="utf-8")
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         with pytest.raises(ValueError, match="Duplicate migration version"):
             apply_migrations(connection, migrations_dir)
 
@@ -100,7 +100,7 @@ def test_migrations_001_and_002_are_accepted(tmp_path) -> None:
         encoding="utf-8",
     )
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         version = apply_migrations(connection, migrations_dir)
 
         assert version == 2
@@ -112,7 +112,7 @@ def test_migrations_001_and_003_without_002_fail(tmp_path) -> None:
     (migrations_dir / "001_first.sql").write_text("SELECT 1;", encoding="utf-8")
     (migrations_dir / "003_third.sql").write_text("SELECT 3;", encoding="utf-8")
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         with pytest.raises(ValueError, match="Missing migration version"):
             apply_migrations(connection, migrations_dir)
 
@@ -123,7 +123,7 @@ def test_existing_database_at_version_one_with_only_003_pending_fails(tmp_path) 
     (migrations_dir / "001_first.sql").write_text("SELECT 1;", encoding="utf-8")
     (migrations_dir / "003_third.sql").write_text("SELECT 3;", encoding="utf-8")
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         connection.execute("PRAGMA user_version = 1")
 
         with pytest.raises(ValueError, match="Missing migration version"):
@@ -141,7 +141,7 @@ def test_migration_updates_user_version_only_after_success(tmp_path) -> None:
         encoding="utf-8",
     )
 
-    with open_connection(tmp_path / "outreach.db") as connection:
+    with connection_scope(tmp_path / "outreach.db") as connection:
         with pytest.raises(sqlite3.Error):
             apply_migrations(connection, migrations_dir)
 

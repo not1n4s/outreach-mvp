@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import subprocess
 import sys
 
@@ -642,7 +643,7 @@ def test_committed_niche_pack_schema_matches_model_generated_schema(tmp_path) ->
     )
 
     committed_schema = json.loads(
-        open("schemas/niche_knowledge_pack.schema.json", encoding="utf-8").read()
+        Path("schemas/niche_knowledge_pack.schema.json").read_text(encoding="utf-8")
     )
     generated_schema = json.loads(
         (tmp_path / "niche_knowledge_pack.schema.json").read_text(encoding="utf-8")

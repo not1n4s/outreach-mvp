@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
@@ -12,7 +13,7 @@ import uuid
 from pydantic import ValidationError
 
 from outreach_mvp.config import load_config
-from outreach_mvp.database.connection import open_connection
+from outreach_mvp.database.connection import connection_scope
 from outreach_mvp.database.migrations import apply_migrations
 from outreach_mvp.database.repositories import (
     CorruptDataError,
@@ -150,10 +151,11 @@ class PersistedNicheIntelligenceService:
         _validate_pack_matches_project(pack, project)
         return NicheIntelligenceResult(run=run, pack=pack)
 
-    def _connection(self) -> sqlite3.Connection:
-        connection = open_connection(self._db_path)
-        apply_migrations(connection)
-        return connection
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        with connection_scope(self._db_path) as connection:
+            apply_migrations(connection)
+            yield connection
 
     def _new_id(self) -> str:
         value = self._id_generator()

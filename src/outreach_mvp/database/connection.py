@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
@@ -24,3 +26,19 @@ def open_connection(
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 5000")
     return connection
+
+
+@contextmanager
+def connection_scope(
+    db_path: str | Path | None = None,
+    *,
+    timeout: float = 5.0,
+) -> Iterator[sqlite3.Connection]:
+    """Open a SQLite connection and always close it when the scope exits."""
+
+    connection = open_connection(db_path, timeout=timeout)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()

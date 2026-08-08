@@ -1,6 +1,6 @@
 """SQLite persistence foundation for OUTREACH MVP."""
 
-from outreach_mvp.database.connection import open_connection
+from outreach_mvp.database.connection import connection_scope, open_connection
 from outreach_mvp.database.migrations import apply_migrations, get_schema_version
 from outreach_mvp.database.repositories import (
     CorruptDataError,
@@ -26,6 +26,7 @@ __all__ = [
     "NotFoundError",
     "ProjectRecord",
     "apply_migrations",
+    "connection_scope",
     "create_niche_run",
     "create_project",
     "get_latest_niche_pack",

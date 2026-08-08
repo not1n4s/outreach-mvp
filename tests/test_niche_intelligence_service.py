@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from outreach_mvp.database.connection import open_connection
+from outreach_mvp.database.connection import connection_scope
 from outreach_mvp.database.migrations import apply_migrations
 from outreach_mvp.database.repositories import (
     NicheRunStatus,
@@ -69,9 +69,22 @@ def service(
 
 
 def connection(db_path: Path):
-    conn = open_connection(db_path)
+    scope = connection_scope(db_path)
+    conn = scope.__enter__()
     apply_migrations(conn)
-    return conn
+    return _ManagedConnection(scope, conn)
+
+
+class _ManagedConnection:
+    def __init__(self, scope, conn) -> None:
+        self._scope = scope
+        self._conn = conn
+
+    def __enter__(self):
+        return self._conn
+
+    def __exit__(self, exc_type, exc, traceback):
+        return self._scope.__exit__(exc_type, exc, traceback)
 
 
 def complete_run_with_pack(

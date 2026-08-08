@@ -20,4 +20,6 @@ SQLite persistence is implemented with Python's standard-library `sqlite3`. Migr
 
 `NicheIntelligenceRequest` is the application input contract. `NicheIntelligenceRun` represents execution state, and `NicheIntelligenceResult` represents a run plus an optional final Niche Knowledge Pack. `NicheIntelligenceService` is transport-independent: it does not expose HTTP, n8n, provider, or SQLite connection details. `PersistedNicheIntelligenceService` currently only creates and tracks pending runs and retrieves persisted results; actual intelligence generation is intentionally not implemented yet.
 
+HTTP is a thin local/private adapter over `NicheIntelligenceService`. n8n calls the HTTP boundary, but routes do not own domain or persistence logic. The API is currently internal-only and has no authentication or browser/CORS configuration.
+
 Later modules are intentionally not designed in detail here. They should be added only when their phase is approved.

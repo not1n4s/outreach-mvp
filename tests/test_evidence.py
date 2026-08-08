@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import subprocess
 import sys
 
@@ -177,8 +178,8 @@ def test_committed_evidence_schema_matches_generated_schema(tmp_path) -> None:
         text=True,
     )
 
-    committed_schema = (
-        json.loads(open("schemas/evidence.schema.json", encoding="utf-8").read())
+    committed_schema = json.loads(
+        Path("schemas/evidence.schema.json").read_text(encoding="utf-8")
     )
     generated_schema = json.loads(
         (tmp_path / "evidence.schema.json").read_text(encoding="utf-8")
@@ -188,7 +189,9 @@ def test_committed_evidence_schema_matches_generated_schema(tmp_path) -> None:
 
 
 def test_generated_schema_structurally_separates_fact_and_inference() -> None:
-    schema = json.loads(open("schemas/evidence.schema.json", encoding="utf-8").read())
+    schema = json.loads(
+        Path("schemas/evidence.schema.json").read_text(encoding="utf-8")
+    )
 
     assert len(schema["oneOf"]) == 2
     assert schema["discriminator"]["propertyName"] == "classification"
@@ -199,7 +202,9 @@ def test_generated_schema_structurally_separates_fact_and_inference() -> None:
 
 
 def test_generated_schema_encodes_fact_constraints() -> None:
-    schema = json.loads(open("schemas/evidence.schema.json", encoding="utf-8").read())
+    schema = json.loads(
+        Path("schemas/evidence.schema.json").read_text(encoding="utf-8")
+    )
     fact_schema = schema["$defs"]["FactEvidenceRecord"]
 
     assert "source" in fact_schema["required"]
@@ -209,7 +214,9 @@ def test_generated_schema_encodes_fact_constraints() -> None:
 
 
 def test_generated_schema_encodes_inference_constraints() -> None:
-    schema = json.loads(open("schemas/evidence.schema.json", encoding="utf-8").read())
+    schema = json.loads(
+        Path("schemas/evidence.schema.json").read_text(encoding="utf-8")
+    )
     inference_schema = schema["$defs"]["InferenceEvidenceRecord"]
 
     assert "based_on" in inference_schema["required"]

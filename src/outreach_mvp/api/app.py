@@ -1,0 +1,109 @@
+"""FastAPI application factory for the local n8n HTTP boundary."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+import logging
+from typing import AsyncIterator
+
+from fastapi import Depends, FastAPI, Request, status
+
+from outreach_mvp.api.errors import ErrorResponse, register_exception_handlers
+from outreach_mvp.config import Settings, load_config
+from outreach_mvp.database.connection import connection_scope
+from outreach_mvp.database.migrations import apply_migrations
+from outreach_mvp.logging_config import configure_logging
+from outreach_mvp.niche_intelligence.contract import (
+    NicheIntelligenceRequest,
+    NicheIntelligenceResult,
+    NicheIntelligenceRun,
+)
+from outreach_mvp.niche_intelligence.service import (
+    NicheIntelligenceService,
+    PersistedNicheIntelligenceService,
+)
+
+
+LOGGER = logging.getLogger("outreach_mvp.api")
+
+
+def create_app(
+    *,
+    service: NicheIntelligenceService | None = None,
+    settings: Settings | None = None,
+) -> FastAPI:
+    """Create the HTTP adapter without touching SQLite at import time."""
+
+    resolved_settings = settings or load_config()
+    configured_service = service or PersistedNicheIntelligenceService(
+        db_path=resolved_settings.db_path
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        configure_logging(resolved_settings.log_level)
+        LOGGER.info(
+            "Starting OUTREACH MVP API on %s:%s",
+            resolved_settings.api_host,
+            resolved_settings.api_port,
+        )
+        if service is None:
+            with connection_scope(resolved_settings.db_path) as connection:
+                schema_version = apply_migrations(connection)
+            LOGGER.info("SQLite schema ready at version %s", schema_version)
+        yield
+
+    app = FastAPI(
+        title="OUTREACH MVP",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.state.niche_intelligence_service = configured_service
+    register_exception_handlers(app)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post(
+        "/v1/niche-intelligence/runs",
+        response_model=NicheIntelligenceRun,
+        status_code=status.HTTP_202_ACCEPTED,
+        responses={500: {"model": ErrorResponse}},
+    )
+    def start_niche_intelligence_run(
+        request: NicheIntelligenceRequest,
+        niche_service: NicheIntelligenceService = Depends(_get_service),
+    ) -> NicheIntelligenceRun:
+        return niche_service.start(request)
+
+    @app.get(
+        "/v1/niche-intelligence/runs/{run_id}",
+        response_model=NicheIntelligenceRun,
+        responses={404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+    )
+    def get_niche_intelligence_run(
+        run_id: str,
+        niche_service: NicheIntelligenceService = Depends(_get_service),
+    ) -> NicheIntelligenceRun:
+        return niche_service.get_run(run_id)
+
+    @app.get(
+        "/v1/niche-intelligence/runs/{run_id}/result",
+        response_model=NicheIntelligenceResult,
+        responses={404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+    )
+    def get_niche_intelligence_result(
+        run_id: str,
+        niche_service: NicheIntelligenceService = Depends(_get_service),
+    ) -> NicheIntelligenceResult:
+        return niche_service.get_result(run_id)
+
+    return app
+
+
+def _get_service(request: Request) -> NicheIntelligenceService:
+    return request.app.state.niche_intelligence_service
+
+
+app = create_app()

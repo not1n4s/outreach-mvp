@@ -17,12 +17,12 @@ if str(SRC_PATH) not in sys.path:
     sys.path.insert(0, str(SRC_PATH))
 
 from outreach_mvp.config import load_config  # noqa: E402
-from outreach_mvp.database import apply_migrations, get_schema_version, open_connection  # noqa: E402
+from outreach_mvp.database import apply_migrations, connection_scope, get_schema_version  # noqa: E402
 
 
 def main() -> None:
     settings = load_config()
-    with open_connection(settings.db_path) as connection:
+    with connection_scope(settings.db_path) as connection:
         apply_migrations(connection)
         print(f"Initialized {settings.db_path} at schema version {get_schema_version(connection)}")
 
