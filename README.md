@@ -23,3 +23,9 @@ python -m pip install -e ".[dev]"
 ```bash
 python -m pytest
 ```
+
+## Schemas
+
+```bash
+python scripts/export_schemas.py
+```

@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "FactEvidenceRecord": {
+      "additionalProperties": false,
+      "description": "A directly observed fact supported by source evidence.",
+      "properties": {
+        "based_on": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 0,
+          "title": "Based On",
+          "type": "array"
+        },
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "classification": {
+          "const": "FACT",
+          "title": "Classification",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rationale"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceEvidence"
+        }
+      },
+      "required": [
+        "id",
+        "claim",
+        "confidence",
+        "classification",
+        "source"
+      ],
+      "title": "FactEvidenceRecord",
+      "type": "object"
+    },
+    "InferenceEvidenceRecord": {
+      "additionalProperties": false,
+      "description": "A reasoned inference based on one or more evidence records.",
+      "properties": {
+        "based_on": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Based On",
+          "type": "array"
+        },
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "classification": {
+          "const": "INFERENCE",
+          "title": "Classification",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "source": {
+          "default": null,
+          "title": "Source",
+          "type": "null"
+        }
+      },
+      "required": [
+        "id",
+        "claim",
+        "confidence",
+        "classification",
+        "based_on",
+        "rationale"
+      ],
+      "title": "InferenceEvidenceRecord",
+      "type": "object"
+    },
+    "SourceEvidence": {
+      "additionalProperties": false,
+      "description": "Directly observed source evidence supporting a FACT.",
+      "properties": {
+        "evidence_text": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Evidence Text",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source_type": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Source Type",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "source_type",
+        "retrieved_at",
+        "evidence_text"
+      ],
+      "title": "SourceEvidence",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "FACT": "#/$defs/FactEvidenceRecord",
+      "INFERENCE": "#/$defs/InferenceEvidenceRecord"
+    },
+    "propertyName": "classification"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/FactEvidenceRecord"
+    },
+    {
+      "$ref": "#/$defs/InferenceEvidenceRecord"
+    }
+  ],
+  "title": "EvidenceRecord"
+}
