@@ -18,4 +18,6 @@ The selected Python package layout is `src/outreach_mvp`. The PRD mentioned `app
 
 SQLite persistence is implemented with Python's standard-library `sqlite3`. Migrations are numbered forward-only SQL files, and `PRAGMA user_version` tracks the applied schema version. The current Phase 1 persistence tables are `projects`, `niche_runs`, `evidence_records`, and `niche_packs`; final Niche Knowledge Pack snapshots are persisted as validated JSON.
 
+`NicheIntelligenceRequest` is the application input contract. `NicheIntelligenceRun` represents execution state, and `NicheIntelligenceResult` represents a run plus an optional final Niche Knowledge Pack. `NicheIntelligenceService` is transport-independent: it does not expose HTTP, n8n, provider, or SQLite connection details. `PersistedNicheIntelligenceService` currently only creates and tracks pending runs and retrieves persisted results; actual intelligence generation is intentionally not implemented yet.
+
 Later modules are intentionally not designed in detail here. They should be added only when their phase is approved.

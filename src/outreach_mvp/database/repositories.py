@@ -87,6 +87,7 @@ def create_project(
     campaign_constraints: Any | None = None,
     created_at: datetime | None = None,
     updated_at: datetime | None = None,
+    commit: bool = True,
 ) -> ProjectRecord:
     now = _utc_now()
     record = ProjectRecord(
@@ -123,7 +124,8 @@ def create_project(
             _datetime_to_text(record.updated_at),
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
     return record
 
 
@@ -161,6 +163,7 @@ def create_niche_run(
     started_at: datetime | None = None,
     completed_at: datetime | None = None,
     error_message: str | None = None,
+    commit: bool = True,
 ) -> NicheRunRecord:
     record = NicheRunRecord(
         id=run_id,
@@ -194,7 +197,8 @@ def create_niche_run(
             record.error_message,
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
     return record
 
 
