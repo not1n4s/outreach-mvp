@@ -7,6 +7,14 @@ import os
 from typing import Mapping
 
 
+DEFAULT_OUTREACH_ENV = "development"
+DEFAULT_DB_PATH = "data/outreach.db"
+DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_API_HOST = "127.0.0.1"
+DEFAULT_API_PORT = 8000
+DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888"
+
+
 @dataclass(frozen=True)
 class Settings:
     outreach_env: str
@@ -14,13 +22,7 @@ class Settings:
     log_level: str
     api_host: str
     api_port: int
-
-
-DEFAULT_OUTREACH_ENV = "development"
-DEFAULT_DB_PATH = "data/outreach.db"
-DEFAULT_LOG_LEVEL = "INFO"
-DEFAULT_API_HOST = "127.0.0.1"
-DEFAULT_API_PORT = 8000
+    searxng_url: str = DEFAULT_SEARXNG_URL
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> Settings:
@@ -40,4 +42,5 @@ def load_config(environ: Mapping[str, str] | None = None) -> Settings:
         log_level=source.get("OUTREACH_LOG_LEVEL", DEFAULT_LOG_LEVEL),
         api_host=source.get("OUTREACH_API_HOST", DEFAULT_API_HOST),
         api_port=api_port,
+        searxng_url=source.get("OUTREACH_SEARXNG_URL", DEFAULT_SEARXNG_URL),
     )

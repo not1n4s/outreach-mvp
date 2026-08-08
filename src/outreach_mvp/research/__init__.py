@@ -17,6 +17,15 @@ from outreach_mvp.research.fetcher import (
     ResponseTooLargeError,
     UnsupportedContentTypeError,
 )
+from outreach_mvp.research.searxng import (
+    InvalidSearXNGBaseUrlError,
+    SearXNGHttpStatusError,
+    SearXNGResponseError,
+    SearXNGSearchError,
+    SearXNGSearchProvider,
+    SearXNGTimeoutError,
+    SearXNGTransportError,
+)
 
 __all__ = [
     "HttpPageFetcher",
@@ -31,5 +40,12 @@ __all__ = [
     "SearchProvider",
     "SearchRequest",
     "SearchResult",
+    "SearXNGHttpStatusError",
+    "SearXNGResponseError",
+    "SearXNGSearchError",
+    "SearXNGSearchProvider",
+    "SearXNGTimeoutError",
+    "SearXNGTransportError",
     "UnsupportedContentTypeError",
+    "InvalidSearXNGBaseUrlError",
 ]
