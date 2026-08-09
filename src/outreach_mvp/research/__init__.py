@@ -7,6 +7,14 @@ from outreach_mvp.research.contract import (
     SearchRequest,
     SearchResult,
 )
+from outreach_mvp.research.extraction import (
+    BasicContentExtractor,
+    ContentExtractionError,
+    ContentExtractor,
+    EmptyExtractedContentError,
+    ExtractedDocument,
+    UnsupportedExtractionContentTypeError,
+)
 from outreach_mvp.research.fetcher import (
     HttpPageFetcher,
     InvalidResearchUrlError,
@@ -30,6 +38,11 @@ from outreach_mvp.research.searxng import (
 __all__ = [
     "HttpPageFetcher",
     "InvalidResearchUrlError",
+    "BasicContentExtractor",
+    "ContentExtractionError",
+    "ContentExtractor",
+    "EmptyExtractedContentError",
+    "ExtractedDocument",
     "PageFetcher",
     "ResearchAcquisitionError",
     "ResearchHttpStatusError",
@@ -47,5 +60,6 @@ __all__ = [
     "SearXNGTimeoutError",
     "SearXNGTransportError",
     "UnsupportedContentTypeError",
+    "UnsupportedExtractionContentTypeError",
     "InvalidSearXNGBaseUrlError",
 ]
