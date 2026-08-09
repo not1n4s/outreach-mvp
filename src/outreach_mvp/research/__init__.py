@@ -25,6 +25,13 @@ from outreach_mvp.research.fetcher import (
     ResponseTooLargeError,
     UnsupportedContentTypeError,
 )
+from outreach_mvp.research.passages import (
+    BasicPassageSegmenter,
+    InvalidPassageConfigurationError,
+    PassageSegmentationError,
+    PassageSegmenter,
+    ResearchPassage,
+)
 from outreach_mvp.research.searxng import (
     InvalidSearXNGBaseUrlError,
     SearXNGHttpStatusError,
@@ -39,15 +46,19 @@ __all__ = [
     "HttpPageFetcher",
     "InvalidResearchUrlError",
     "BasicContentExtractor",
+    "BasicPassageSegmenter",
     "ContentExtractionError",
     "ContentExtractor",
     "EmptyExtractedContentError",
     "ExtractedDocument",
     "PageFetcher",
+    "PassageSegmentationError",
+    "PassageSegmenter",
     "ResearchAcquisitionError",
     "ResearchHttpStatusError",
     "ResearchTimeoutError",
     "ResearchTransportError",
+    "ResearchPassage",
     "ResponseTooLargeError",
     "RetrievedPage",
     "SearchProvider",
@@ -61,5 +72,6 @@ __all__ = [
     "SearXNGTransportError",
     "UnsupportedContentTypeError",
     "UnsupportedExtractionContentTypeError",
+    "InvalidPassageConfigurationError",
     "InvalidSearXNGBaseUrlError",
 ]
