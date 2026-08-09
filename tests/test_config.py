@@ -15,6 +15,8 @@ def test_config_defaults() -> None:
     assert settings.api_host == "127.0.0.1"
     assert settings.api_port == 8000
     assert settings.searxng_url == "http://127.0.0.1:8888"
+    assert settings.ollama_url == "http://127.0.0.1:11434"
+    assert settings.evidence_model == "qwen3.5:4b"
 
 
 def test_environment_overrides_defaults() -> None:
@@ -26,6 +28,8 @@ def test_environment_overrides_defaults() -> None:
             "OUTREACH_API_HOST": "0.0.0.0",
             "OUTREACH_API_PORT": "9001",
             "OUTREACH_SEARXNG_URL": "http://searxng.local:8888",
+            "OUTREACH_OLLAMA_URL": "http://ollama.local:11434",
+            "OUTREACH_EVIDENCE_MODEL": "local-model:latest",
         }
     )
 
@@ -35,6 +39,8 @@ def test_environment_overrides_defaults() -> None:
     assert settings.api_host == "0.0.0.0"
     assert settings.api_port == 9001
     assert settings.searxng_url == "http://searxng.local:8888"
+    assert settings.ollama_url == "http://ollama.local:11434"
+    assert settings.evidence_model == "local-model:latest"
 
 
 def test_api_port_is_parsed_as_integer() -> None:

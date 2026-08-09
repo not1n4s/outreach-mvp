@@ -13,6 +13,8 @@ DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_API_HOST = "127.0.0.1"
 DEFAULT_API_PORT = 8000
 DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888"
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
+DEFAULT_EVIDENCE_MODEL = "qwen3.5:4b"
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,8 @@ class Settings:
     api_host: str
     api_port: int
     searxng_url: str = DEFAULT_SEARXNG_URL
+    ollama_url: str = DEFAULT_OLLAMA_URL
+    evidence_model: str = DEFAULT_EVIDENCE_MODEL
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> Settings:
@@ -43,4 +47,6 @@ def load_config(environ: Mapping[str, str] | None = None) -> Settings:
         api_host=source.get("OUTREACH_API_HOST", DEFAULT_API_HOST),
         api_port=api_port,
         searxng_url=source.get("OUTREACH_SEARXNG_URL", DEFAULT_SEARXNG_URL),
+        ollama_url=source.get("OUTREACH_OLLAMA_URL", DEFAULT_OLLAMA_URL),
+        evidence_model=source.get("OUTREACH_EVIDENCE_MODEL", DEFAULT_EVIDENCE_MODEL),
     )
