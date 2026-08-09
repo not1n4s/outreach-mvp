@@ -114,13 +114,34 @@ def test_empty_or_whitespace_claim_fails(claim: str) -> None:
         validate_evidence_record(fact_data(claim=claim))
 
 
-@pytest.mark.parametrize("evidence_text", ["", "   "])
+@pytest.mark.parametrize("evidence_text", ["", "   ", "\n\t  \n"])
 def test_empty_or_whitespace_evidence_text_fails(evidence_text: str) -> None:
     source = source_data()
     source["evidence_text"] = evidence_text
 
     with pytest.raises(ValidationError):
         SourceEvidence.model_validate(source)
+
+
+@pytest.mark.parametrize(
+    "evidence_text",
+    [
+        "  source text",
+        "source text  ",
+        "source\n\ntext",
+        "source\t\ttext",
+        "source   text",
+        "source text!",
+        "café source text",
+    ],
+)
+def test_evidence_text_preserves_exact_nonblank_text(evidence_text: str) -> None:
+    source = source_data()
+    source["evidence_text"] = evidence_text
+
+    validated = SourceEvidence.model_validate(source)
+
+    assert validated.evidence_text == evidence_text
 
 
 def test_naive_retrieved_at_datetime_fails() -> None:

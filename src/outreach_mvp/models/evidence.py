@@ -13,6 +13,10 @@ NonEmptyStr = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, pattern=r"\S"),
 ]
+EvidenceTextStr = Annotated[
+    str,
+    StringConstraints(min_length=1, pattern=r"\S"),
+]
 
 
 class EvidenceClassification(StrEnum):
@@ -28,7 +32,7 @@ class SourceEvidence(BaseModel):
     url: AnyHttpUrl
     source_type: NonEmptyStr
     retrieved_at: AwareDatetime
-    evidence_text: NonEmptyStr
+    evidence_text: EvidenceTextStr
 
 
 class _EvidenceBase(BaseModel):
