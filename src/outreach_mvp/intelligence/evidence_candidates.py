@@ -58,6 +58,10 @@ class EvidenceCandidateExtractor(Protocol):
         ...
 
 
+class EvidenceCandidateExtractionError(Exception):
+    """Base error for model-assisted evidence candidate extraction."""
+
+
 class _RawEvidenceCandidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

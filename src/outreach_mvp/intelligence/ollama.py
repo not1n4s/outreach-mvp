@@ -16,6 +16,7 @@ from outreach_mvp.intelligence.evidence_candidates import (
     DEFAULT_MAX_CLAIM_CHARS,
     DEFAULT_MAX_SUPPORTING_TEXT_CHARS,
     EvidenceCandidate,
+    EvidenceCandidateExtractionError,
     build_evidence_candidates,
     raw_evidence_candidate_response_json_schema,
 )
@@ -41,10 +42,6 @@ An empty candidates array is valid.
 Return only data conforming to the supplied schema."""
 SOURCE_PASSAGE_START = "<source_passage>"
 SOURCE_PASSAGE_END = "</source_passage>"
-
-
-class EvidenceCandidateExtractionError(Exception):
-    """Base error for model-assisted evidence candidate extraction."""
 
 
 class InvalidOllamaBaseUrlError(EvidenceCandidateExtractionError, ValueError):
