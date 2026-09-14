@@ -34,6 +34,7 @@ def create_app(
     *,
     service: NicheIntelligenceService | None = None,
     pipeline: NicheIntelligencePipeline | None = None,
+    campaign_service=None,
     settings: Settings | None = None,
 ) -> FastAPI:
     """Create the HTTP adapter without touching SQLite at import time."""
@@ -70,6 +71,21 @@ def create_app(
     app.state.niche_intelligence_service = configured_service
     app.state.niche_intelligence_pipeline = configured_pipeline
     register_exception_handlers(app)
+    if campaign_service is None and service is None:
+        from outreach_mvp.campaigns.store import CampaignStore
+        from outreach_mvp.campaigns.service import CampaignService
+        from outreach_mvp.discovery.service import SequentialBusinessDiscovery
+        from outreach_mvp.research.searxng import SearXNGSearchProvider
+        from outreach_mvp.research.fetcher import HttpPageFetcher
+        campaign_service = CampaignService(
+            store=CampaignStore(resolved_settings.db_path), niche_service=configured_service,
+            niche_pipeline=configured_pipeline,
+            discovery=SequentialBusinessDiscovery(search=SearXNGSearchProvider(base_url=resolved_settings.searxng_url), fetcher=HttpPageFetcher()),
+        )
+    app.state.campaign_service = campaign_service
+    if campaign_service is not None:
+        from outreach_mvp.api.campaigns import register_campaign_routes
+        register_campaign_routes(app, campaign_service)
 
     @app.get("/health")
     def health() -> dict[str, str]:

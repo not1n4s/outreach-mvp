@@ -10,9 +10,9 @@ Approved boundaries for the current foundation:
 - Phase 1 Niche Intelligence Engine is the first real product milestone.
 - Later modules remain separable.
 - No new paid runtime dependency before first sale without explicit approval.
-- Ollama is deferred.
+- Ollama is the approved local semantic provider; adapters remain replaceable.
 - FACT / INFERENCE / SOURCE EVIDENCE / CONFIDENCE must be preserved.
-- No UI is currently required.
+- The local operator console is approved under the autonomous MVP completion scope.
 
 The selected Python package layout is `src/outreach_mvp`. The PRD mentioned `app/` as a possible structure, but this foundation uses the standard `src/` layout to keep imports, packaging, and tests explicit.
 
@@ -51,3 +51,5 @@ The executable Phase 1 pipeline is `NicheIntelligenceRequest` -> `NicheResearchP
 FastAPI exposes the shared synchronous execution boundary at `POST /v1/niche-intelligence/runs/{run_id}/execute`. n8n and the future operator console should call this same backend path rather than owning research or synthesis logic themselves. `GET /v1/niche-intelligence/runs/{run_id}/result` reloads the persisted pack from SQLite after completion. No Phase 2 prospect records, discovery results, audits, outreach messages, n8n workflow logic, or operator UI state belongs in the Phase 1 `NicheKnowledgePack`.
 
 Later modules are intentionally not designed in detail here. They should be added only when their phase is approved.
+
+Phase 2 adds `CampaignRequest`, `Campaign`, and source-backed `Prospect` records in additive migration 002. `SequentialBusinessDiscovery` reuses the search/fetch boundaries, skips known directory domains, deduplicates first by normalized website domain (including redirects), and copies only observed contacts from visible text or contact links. Organization JSON-LD establishes website identity; title-only candidates remain unverified. Discovery locations are operator-supplied geographic subdivisions, not hard-coded niche branches. Search and page budgets are finite; shortfalls are reported explicitly rather than padding the pool. `CampaignService` connects persisted niche runs to discovery via `/v1/campaigns/{id}/run`; pause requests take effect between bounded operations. No prospect data is added to NicheKnowledgePack.

@@ -14,7 +14,7 @@ import pytest
 from outreach_mvp.api.app import create_app
 from outreach_mvp.config import Settings
 from outreach_mvp.database.connection import connection_scope
-from outreach_mvp.database.migrations import apply_migrations, get_schema_version
+from outreach_mvp.database.migrations import apply_migrations, get_schema_version, discover_migrations
 from outreach_mvp.database.repositories import (
     get_niche_run,
     get_project,
@@ -465,7 +465,7 @@ def test_starting_default_application_against_temp_db_applies_migrations(
         assert api_client.get("/health").status_code == 200
 
     with connection_scope(db_path) as connection:
-        assert get_schema_version(connection) == 1
+        assert get_schema_version(connection) == discover_migrations()[-1].version
 
 
 def test_default_startup_closes_migration_connection(tmp_path: Path) -> None:
@@ -488,7 +488,7 @@ def test_default_startup_is_idempotent(tmp_path: Path) -> None:
         assert api_client.get("/health").status_code == 200
 
     with connection_scope(db_path) as connection:
-        assert get_schema_version(connection) == 1
+        assert get_schema_version(connection) == discover_migrations()[-1].version
 
 
 def test_real_post_through_api_persists_project_and_pending_run(

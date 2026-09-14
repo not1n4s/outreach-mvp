@@ -5,7 +5,7 @@ import sqlite3
 import pytest
 
 from outreach_mvp.database.connection import connection_scope
-from outreach_mvp.database.migrations import apply_migrations, get_schema_version
+from outreach_mvp.database.migrations import apply_migrations, get_schema_version, discover_migrations, MIGRATIONS_DIR
 
 
 def test_empty_temp_path_creates_database_successfully(tmp_path) -> None:
@@ -18,8 +18,12 @@ def test_empty_temp_path_creates_database_successfully(tmp_path) -> None:
 
 
 def test_initial_migration_produces_expected_four_tables(tmp_path) -> None:
+    import shutil
+    initial = tmp_path / "initial"
+    initial.mkdir()
+    shutil.copy2(MIGRATIONS_DIR / "001_phase1_foundation.sql", initial)
     with connection_scope(tmp_path / "outreach.db") as connection:
-        apply_migrations(connection)
+        apply_migrations(connection, initial)
         tables = {
             row["name"]
             for row in connection.execute(
@@ -40,11 +44,11 @@ def test_initial_migration_produces_expected_four_tables(tmp_path) -> None:
     }
 
 
-def test_user_version_becomes_one(tmp_path) -> None:
+def test_user_version_becomes_latest(tmp_path) -> None:
     with connection_scope(tmp_path / "outreach.db") as connection:
         apply_migrations(connection)
 
-        assert get_schema_version(connection) == 1
+        assert get_schema_version(connection) == discover_migrations()[-1].version
 
 
 def test_running_migrations_twice_is_idempotent(tmp_path) -> None:
@@ -55,8 +59,8 @@ def test_running_migrations_twice_is_idempotent(tmp_path) -> None:
             "SELECT count(*) FROM sqlite_master WHERE name = 'projects'"
         ).fetchone()[0]
 
-    assert first_version == 1
-    assert second_version == 1
+    assert first_version == discover_migrations()[-1].version
+    assert second_version == first_version
     assert project_count == 1
 
 
