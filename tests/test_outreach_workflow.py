@@ -97,3 +97,11 @@ def test_ambiguous_delivery_is_not_retried(tmp_path):
         assert conn.execute("SELECT state FROM outreach_sends").fetchone()[0] == "unknown"
     with pytest.raises(CampaignConflictError):
         service.send(draft.id, SendRequest(authorize_send=True, expected_revision=2))
+
+
+def test_removed_or_changed_prospect_evidence_blocks_approval(tmp_path):
+    service, draft, prospect, audit = drafts(tmp_path)
+    prospect.evidence = [fact for fact in prospect.evidence if fact.id not in draft.evidence_ids]
+    service.store.save_prospect(prospect)
+    with pytest.raises(CampaignError):
+        service.review(draft.id, ReviewDecision(action="approve", expected_revision=1))

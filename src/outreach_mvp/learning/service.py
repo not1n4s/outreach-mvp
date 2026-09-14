@@ -57,6 +57,15 @@ class LearningService:
             if event.kind == "unsubscribe":
                 conn.execute("INSERT INTO suppressions(email,reason,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING",
                              (draft.recipient.casefold().strip(), "Recorded unsubscribe", event.created_at.isoformat()))
+                from outreach_mvp.campaigns.contract import Prospect
+                row = conn.execute("SELECT record_json FROM prospects WHERE id=?", (draft.prospect_id,)).fetchone()
+                domain = Prospect.model_validate_json(row[0]).domain
+                conn.execute("INSERT INTO suppressions(email,reason,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING",
+                             ("domain:" + domain, "Business opt-out", event.created_at.isoformat()))
+                for row in conn.execute("SELECT id,record_json FROM prospects WHERE domain=?", (domain,)).fetchall():
+                    prospect = Prospect.model_validate_json(row["record_json"])
+                    prospect.suppressed = True
+                    conn.execute("UPDATE prospects SET record_json=? WHERE id=?", (prospect.model_dump_json(), row["id"]))
             if event.kind in {"sent", "replied", "positive_reply", "negative_reply", "unsubscribe", "question", "not_now", "wrong_person"}:
                 draft.state = "sent" if event.kind == "sent" else "replied"
                 conn.execute("UPDATE outreach_drafts SET state=?,record_json=? WHERE id=?",
@@ -80,7 +89,7 @@ class LearningService:
             positive_replies=len({e.draft_id for e in events if e.kind == "positive_reply"}),
             meetings=len({e.draft_id for e in events if e.kind == "meeting"}),
             conversions=len({e.draft_id for e in events if e.kind == "converted"}),
-            revenue=sum(e.revenue or 0 for e in events if e.kind == "converted"),
+            revenue=sum({e.draft_id: e.revenue or 0 for e in reversed(events) if e.kind == "converted"}.values()),
             reply_rate=round(len(replies) / len(sent), 4) if sent else 0,
             sample_size=len(sent), low_sample=len(sent) < 30)
 

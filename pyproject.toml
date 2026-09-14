@@ -23,6 +23,10 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"outreach_mvp.database" = ["migrations/*.sql"]
+"outreach_mvp.operator" = ["static/*", "static/icons/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

@@ -20,7 +20,7 @@ class OutreachService:
         if not recipients:
             return None
         recipient = recipients[0]
-        if self.is_suppressed(recipient.value):
+        if self.is_suppressed(recipient.value, prospect.domain):
             return None
         opportunity = max(audit.opportunities, key=lambda o: o.confidence * o.commercial_significance * o.service_fit)
         if opportunity.confidence < .65 or opportunity.service_fit < 60:
@@ -59,9 +59,9 @@ class OutreachService:
             return [OutreachDraft.model_validate_json(r[0]) for r in conn.execute(
                 "SELECT record_json FROM outreach_drafts WHERE (? IS NULL OR campaign_id=?) ORDER BY rowid DESC", (campaign_id, campaign_id))]
 
-    def is_suppressed(self, email):
+    def is_suppressed(self, email, domain=None):
         with self.store.connection() as conn:
-            return conn.execute("SELECT 1 FROM suppressions WHERE email=?", (email.casefold().strip(),)).fetchone() is not None
+            return conn.execute("SELECT 1 FROM suppressions WHERE email IN (?,?)", (email.casefold().strip(), "domain:" + (domain or ""))).fetchone() is not None
 
     def suppress(self, email, reason="Operator suppression"):
         with self.store.connection() as conn:
@@ -72,7 +72,7 @@ class OutreachService:
         prospect = self.store.prospect(draft.prospect_id)
         campaign = self.store.get(prospect.campaign_id)
         audit = self.audit_store.latest(prospect.id)
-        if draft.campaign_id != campaign.id or prospect.suppressed or self.is_suppressed(draft.recipient):
+        if draft.campaign_id != campaign.id or prospect.suppressed or self.is_suppressed(draft.recipient, prospect.domain):
             raise CampaignConflictError("Draft prospect identity or suppression check failed")
         if prospect.qualification != "qualified" or audit is None or audit.status != "complete":
             raise CampaignConflictError("Draft requires a qualified, audited prospect")
@@ -83,6 +83,11 @@ class OutreachService:
         facts = {f.id: f for f in audit.facts}
         if set(draft.evidence_ids) != set(selected.evidence_ids) or not set(draft.evidence_ids).issubset(facts):
             raise CampaignError("Draft lacks prospect-specific audited evidence")
+        current_facts = {f.id: f.model_dump(mode="json") for f in prospect.evidence}
+        if any(current_facts.get(i) != facts[i].model_dump(mode="json") for i in draft.evidence_ids):
+            raise CampaignError("Draft evidence no longer matches the current prospect record")
+        if selected.pain != draft.pain:
+            raise CampaignError("Draft opportunity has changed since generation")
         if not any(draft.supporting_quote == facts[i].source.evidence_text for i in draft.evidence_ids):
             raise CampaignError("Draft observation must match exact prospect evidence")
         if not any(c.kind == "email" and c.value == draft.recipient and c.evidence_id == draft.contact_evidence_id for c in prospect.contacts):
@@ -138,7 +143,10 @@ class OutreachService:
                 raise CampaignConflictError("Recipient is suppressed")
             if conn.execute("SELECT 1 FROM outreach_sends WHERE draft_id=? AND part=?", (draft.id, request.part)).fetchone():
                 raise CampaignConflictError("This message already has a send attempt; automatic retry is forbidden")
-            if request.part and not conn.execute("SELECT 1 FROM outreach_sends WHERE draft_id=? AND part=? AND state='sent'", (draft.id, request.part - 1)).fetchone():
+            manual_sent = conn.execute("SELECT 1 FROM outreach_outcomes WHERE draft_id=? AND kind='sent'", (draft.id,)).fetchone()
+            if request.part == 0 and manual_sent:
+                raise CampaignConflictError("Initial message was already recorded as sent")
+            if request.part and not (request.part == 1 and manual_sent) and not conn.execute("SELECT 1 FROM outreach_sends WHERE draft_id=? AND part=? AND state='sent'", (draft.id, request.part - 1)).fetchone():
                 raise CampaignConflictError("Send sequence must be ordered")
             conn.execute("INSERT INTO outreach_sends(draft_id,part,state,created_at) VALUES(?,?,'sending',?)", (draft.id, request.part, utc_now().isoformat()))
         try:

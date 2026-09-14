@@ -1,0 +1,30 @@
+{
+  "name": "OUTREACH local campaign queue",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}},
+      "id": "outreach-schedule",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/v1/automation/tick",
+        "options": {"timeout": 21600000}
+      },
+      "id": "outreach-execute",
+      "name": "Execute next due campaign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {"Schedule Trigger": {"main": [[{"node": "Execute next due campaign", "type": "main", "index": 0}]]}},
+  "settings": {"executionOrder": "v1", "timezone": "UTC"},
+  "pinData": {}
+}

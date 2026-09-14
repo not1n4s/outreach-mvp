@@ -76,6 +76,8 @@ class CampaignStore:
             campaign = Campaign.model_validate_json(row[0])
             if campaign.state != "pending":
                 raise CampaignConflictError("Only pending campaigns can run")
+            if conn.execute("SELECT 1 FROM campaigns WHERE state='running'").fetchone():
+                raise CampaignConflictError("Another campaign is already running")
             campaign.state = "running"
             campaign.updated_at = utc_now()
             conn.execute("UPDATE campaigns SET state=?,record_json=? WHERE id=?",

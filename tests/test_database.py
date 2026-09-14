@@ -158,3 +158,33 @@ def test_migration_updates_user_version_only_after_success(tmp_path) -> None:
             """
         ).fetchone()
         assert table is None
+
+
+@pytest.mark.parametrize("upgrade", [False, True])
+def test_all_product_migrations_preserve_existing_data(tmp_path, upgrade):
+    import shutil
+    initial = tmp_path / "initial"
+    initial.mkdir()
+    shutil.copy2(MIGRATIONS_DIR / "001_phase1_foundation.sql", initial)
+    with connection_scope(tmp_path / "upgrade.db") as connection:
+        if upgrade:
+            apply_migrations(connection, initial)
+            connection.execute(
+                "INSERT INTO projects VALUES(?,?,?,?,?,?,?)",
+                ("existing", "Synthetic niche", "Test geography", '["Service"]', None,
+                 "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+            connection.commit()
+        assert apply_migrations(connection) == 5
+        assert apply_migrations(connection) == 5
+        tables = {r[0] for r in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+        assert tables == {"projects", "niche_runs", "evidence_records", "niche_packs",
+                          "campaigns", "prospects", "prospect_audits", "outreach_drafts",
+                          "suppressions", "outreach_sends", "outreach_outcomes"}
+        assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert connection.execute("SELECT count(*) FROM projects").fetchone()[0] == int(upgrade)
+        if upgrade:
+            assert connection.execute("SELECT niche FROM projects WHERE id='existing'").fetchone()[0] == "Synthetic niche"

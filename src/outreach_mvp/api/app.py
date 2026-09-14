@@ -78,6 +78,8 @@ def create_app(
     if campaign_service is not None:
         from outreach_mvp.api.campaigns import register_campaign_routes
         register_campaign_routes(app, campaign_service)
+        from outreach_mvp.operator.routes import register_operator
+        register_operator(app, campaign_service, resolved_settings)
 
     @app.get("/health")
     def health() -> dict[str, str]:

@@ -27,6 +27,7 @@ class Settings:
     searxng_url: str = DEFAULT_SEARXNG_URL
     ollama_url: str = DEFAULT_OLLAMA_URL
     evidence_model: str = DEFAULT_EVIDENCE_MODEL
+    n8n_url: str = "http://127.0.0.1:5678"
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> Settings:
@@ -49,4 +50,5 @@ def load_config(environ: Mapping[str, str] | None = None) -> Settings:
         searxng_url=source.get("OUTREACH_SEARXNG_URL", DEFAULT_SEARXNG_URL),
         ollama_url=source.get("OUTREACH_OLLAMA_URL", DEFAULT_OLLAMA_URL),
         evidence_model=source.get("OUTREACH_EVIDENCE_MODEL", DEFAULT_EVIDENCE_MODEL),
+        n8n_url=source.get("OUTREACH_N8N_URL", "http://127.0.0.1:5678"),
     )

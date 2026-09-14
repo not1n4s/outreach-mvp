@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>OUTREACH | Operator</title>
+  <link rel="icon" href="/operator/assets/icons/radar.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/operator/assets/console.css">
+  <script src="/operator/assets/console.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <aside id="sidebar">
+    <a class="brand" href="/operator"><img src="/operator/assets/icons/radar.svg" alt=""><span>OUTREACH<span class="brand-caption">OPERATOR CONSOLE</span></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Workspace" id="nav"></nav>
+    <div class="sidebar-footer"><span class="local-dot"></span> Local workspace<span class="footer-caption">Human review before sending</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><button class="icon-button mobile-menu" id="menu" aria-label="Toggle navigation"><img src="/operator/assets/icons/menu.svg" alt=""></button><span id="breadcrumb">Workspace / Overview</span><span class="topbar-right"><span class="badge muted">PRIVATE</span><span class="avatar" title="Local operator">OP</span></span></header>
+    <main id="main" tabindex="-1"><div class="loading">Loading workspace...</div></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="modal"><form method="dialog" class="modal-close"><button class="icon-button" aria-label="Close dialog"><img src="/operator/assets/icons/x.svg" alt=""></button></form><div id="modal-content"></div></dialog>
+</body>
+</html>
