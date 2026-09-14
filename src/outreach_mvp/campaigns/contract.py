@@ -55,6 +55,14 @@ class Contact(StrictModel):
     evidence_id: NonEmptyStr
 
 
+class ScoreComponent(StrictModel):
+    name: NonEmptyStr
+    value: float = Field(ge=0, le=1)
+    weight: float = Field(ge=0, le=100)
+    reason: NonEmptyStr
+    evidence_ids: list[NonEmptyStr] = Field(default_factory=list)
+
+
 class Prospect(StrictModel):
     id: NonEmptyStr
     campaign_id: NonEmptyStr
@@ -71,6 +79,7 @@ class Prospect(StrictModel):
     profile: Literal["healthy_high_value", "healthy_mid_value", "struggling_viable", "reject"] = "healthy_mid_value"
     score: float = Field(default=0, ge=0, le=100)
     reasons: list[str] = Field(default_factory=list)
+    score_components: list[ScoreComponent] = Field(default_factory=list)
     audit_status: Literal["pending", "complete", "insufficient_evidence", "failed"] = "pending"
     suppressed: bool = False
 
@@ -87,6 +96,9 @@ class Prospect(StrictModel):
             fact = evidence.get(contact.evidence_id)
             if fact is None or contact.value not in fact.source.evidence_text:
                 raise ValueError("Contact must be present in its source evidence")
+        for component in self.score_components:
+            if not set(component.evidence_ids).issubset(evidence):
+                raise ValueError("Score evidence must belong to prospect")
         return self
 
 

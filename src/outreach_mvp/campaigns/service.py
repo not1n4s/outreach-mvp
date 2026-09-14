@@ -7,10 +7,14 @@ from outreach_mvp.niche_intelligence.pipeline import NicheIntelligencePipelineEr
 
 
 class CampaignService:
-    def __init__(self, *, store: CampaignStore, niche_service, niche_pipeline, discovery):
+    def __init__(self, *, store: CampaignStore, niche_service, niche_pipeline, discovery, qualifier=None):
         self.store = store
         self.niche_service, self.niche_pipeline = niche_service, niche_pipeline
         self.discovery = discovery
+        if qualifier is None:
+            from outreach_mvp.qualification.service import DeterministicProspectQualifier
+            qualifier = DeterministicProspectQualifier()
+        self.qualifier = qualifier
 
     def create(self, request: CampaignRequest) -> Campaign:
         return self.store.create(request)
@@ -43,8 +47,13 @@ class CampaignService:
             if self.store.get(campaign_id).state == "paused":
                 return self.store.get(campaign_id)
             campaign.issues = discovery.issues
+            campaign.stage = "Qualification"
+            self.store.save(campaign)
+            qualified = self.qualifier.qualify(campaign, self.store.prospects(campaign.id))
+            for prospect in qualified:
+                self.store.save_prospect(prospect)
             campaign.state = "review"
-            campaign.stage = "Discovery complete"
+            campaign.stage = "Qualification complete"
             return self.store.save(campaign)
         except (CampaignError, NicheIntelligenceError, NicheIntelligencePipelineError) as exc:
             campaign.state = "failed"
