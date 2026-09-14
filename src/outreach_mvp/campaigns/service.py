@@ -7,7 +7,7 @@ from outreach_mvp.niche_intelligence.pipeline import NicheIntelligencePipelineEr
 
 
 class CampaignService:
-    def __init__(self, *, store: CampaignStore, niche_service, niche_pipeline, discovery, qualifier=None):
+    def __init__(self, *, store: CampaignStore, niche_service, niche_pipeline, discovery, qualifier=None, auditor=None):
         self.store = store
         self.niche_service, self.niche_pipeline = niche_service, niche_pipeline
         self.discovery = discovery
@@ -15,6 +15,9 @@ class CampaignService:
             from outreach_mvp.qualification.service import DeterministicProspectQualifier
             qualifier = DeterministicProspectQualifier()
         self.qualifier = qualifier
+        self.auditor = auditor
+        from outreach_mvp.audit.store import AuditStore
+        self.audit_store = AuditStore(store)
 
     def create(self, request: CampaignRequest) -> Campaign:
         return self.store.create(request)
@@ -52,8 +55,25 @@ class CampaignService:
             qualified = self.qualifier.qualify(campaign, self.store.prospects(campaign.id))
             for prospect in qualified:
                 self.store.save_prospect(prospect)
+            if self.auditor is not None:
+                from outreach_mvp.audit.contract import AuditError
+                campaign.stage = "Deep Audit"
+                self.store.save(campaign)
+                for prospect in qualified:
+                    if self.store.get(campaign.id).state == "paused":
+                        return self.store.get(campaign.id)
+                    if prospect.qualification != "qualified":
+                        continue
+                    try:
+                        prospect, audit = self.auditor.audit(campaign, prospect)
+                        self.store.save_prospect(prospect)
+                        self.audit_store.save(audit)
+                    except AuditError:
+                        prospect.audit_status = "failed"
+                        self.store.save_prospect(prospect)
+                        campaign.issues.append("A prospect audit failed; no opportunity fabricated.")
             campaign.state = "review"
-            campaign.stage = "Qualification complete"
+            campaign.stage = "Audit complete" if self.auditor else "Qualification complete"
             return self.store.save(campaign)
         except (CampaignError, NicheIntelligenceError, NicheIntelligencePipelineError) as exc:
             campaign.state = "failed"

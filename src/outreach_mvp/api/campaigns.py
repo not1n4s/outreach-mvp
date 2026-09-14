@@ -38,6 +38,11 @@ def register_campaign_routes(app, service):
     def prospect(prospect_id: str):
         return service.store.prospect(prospect_id)
 
+    @router.get("/prospects/{prospect_id}/audit")
+    def audit(prospect_id: str):
+        service.store.prospect(prospect_id)
+        return service.audit_store.latest(prospect_id)
+
     async def campaign_error(request: Request, exc: CampaignError):
         code = 404 if isinstance(exc, CampaignNotFoundError) else 409 if isinstance(exc, CampaignConflictError) else 500
         return JSONResponse(status_code=code, content={"error": {"code": "campaign_error", "message":

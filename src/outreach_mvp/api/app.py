@@ -72,16 +72,8 @@ def create_app(
     app.state.niche_intelligence_pipeline = configured_pipeline
     register_exception_handlers(app)
     if campaign_service is None and service is None:
-        from outreach_mvp.campaigns.store import CampaignStore
-        from outreach_mvp.campaigns.service import CampaignService
-        from outreach_mvp.discovery.service import SequentialBusinessDiscovery
-        from outreach_mvp.research.searxng import SearXNGSearchProvider
-        from outreach_mvp.research.fetcher import HttpPageFetcher
-        campaign_service = CampaignService(
-            store=CampaignStore(resolved_settings.db_path), niche_service=configured_service,
-            niche_pipeline=configured_pipeline,
-            discovery=SequentialBusinessDiscovery(search=SearXNGSearchProvider(base_url=resolved_settings.searxng_url), fetcher=HttpPageFetcher()),
-        )
+        from outreach_mvp.campaigns.bootstrap import build_campaign_service
+        campaign_service = build_campaign_service(resolved_settings, configured_service, configured_pipeline)
     app.state.campaign_service = campaign_service
     if campaign_service is not None:
         from outreach_mvp.api.campaigns import register_campaign_routes
