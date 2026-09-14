@@ -17,7 +17,10 @@ from outreach_mvp.niche_intelligence.contract import (
     NicheIntelligenceRequest,
     NicheIntelligenceResult,
     NicheIntelligenceRun,
+    PersistenceIntegrityError,
 )
+from outreach_mvp.niche_intelligence.bootstrap import build_default_niche_intelligence_pipeline
+from outreach_mvp.niche_intelligence.pipeline import NicheIntelligencePipeline
 from outreach_mvp.niche_intelligence.service import (
     NicheIntelligenceService,
     PersistedNicheIntelligenceService,
@@ -30,6 +33,7 @@ LOGGER = logging.getLogger("outreach_mvp.api")
 def create_app(
     *,
     service: NicheIntelligenceService | None = None,
+    pipeline: NicheIntelligencePipeline | None = None,
     settings: Settings | None = None,
 ) -> FastAPI:
     """Create the HTTP adapter without touching SQLite at import time."""
@@ -38,6 +42,11 @@ def create_app(
     configured_service = service or PersistedNicheIntelligenceService(
         db_path=resolved_settings.db_path
     )
+    configured_pipeline = pipeline
+    if configured_pipeline is None and service is None:
+        configured_pipeline = build_default_niche_intelligence_pipeline(
+            settings=resolved_settings
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -59,6 +68,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.niche_intelligence_service = configured_service
+    app.state.niche_intelligence_pipeline = configured_pipeline
     register_exception_handlers(app)
 
     @app.get("/health")
@@ -99,11 +109,33 @@ def create_app(
     ) -> NicheIntelligenceResult:
         return niche_service.get_result(run_id)
 
+    @app.post(
+        "/v1/niche-intelligence/runs/{run_id}/execute",
+        response_model=NicheIntelligenceResult,
+        responses={
+            404: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+    )
+    def execute_niche_intelligence_run(
+        run_id: str,
+        niche_pipeline: NicheIntelligencePipeline = Depends(_get_pipeline),
+    ) -> NicheIntelligenceResult:
+        return niche_pipeline.execute(run_id)
+
     return app
 
 
 def _get_service(request: Request) -> NicheIntelligenceService:
     return request.app.state.niche_intelligence_service
+
+
+def _get_pipeline(request: Request) -> NicheIntelligencePipeline:
+    pipeline = request.app.state.niche_intelligence_pipeline
+    if pipeline is None:
+        raise PersistenceIntegrityError("Niche Intelligence pipeline is not configured")
+    return pipeline
 
 
 app = create_app()

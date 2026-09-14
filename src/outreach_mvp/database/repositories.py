@@ -233,6 +233,7 @@ def update_niche_run_status(
     status: NicheRunStatus | str,
     completed_at: datetime | None = None,
     error_message: str | None = None,
+    commit: bool = True,
 ) -> NicheRunRecord:
     current = get_niche_run(connection, run_id)
     if current is None:
@@ -257,7 +258,8 @@ def update_niche_run_status(
             run_id,
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
     updated = get_niche_run(connection, run_id)
     if updated is None:
         raise NotFoundError(f"Unknown niche run after update: {run_id}")
@@ -270,6 +272,7 @@ def save_evidence(
     run_id: str,
     evidence_record: EvidenceRecord,
     created_at: datetime | None = None,
+    commit: bool = True,
 ) -> None:
     validated = validate_evidence_record(evidence_record)
     timestamp = created_at or _utc_now()
@@ -293,7 +296,8 @@ def save_evidence(
             _datetime_to_text(timestamp),
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
 
 
 def list_evidence(
@@ -318,6 +322,7 @@ def save_niche_pack(
     run_id: str,
     niche_pack: NicheKnowledgePack,
     created_at: datetime | None = None,
+    commit: bool = True,
 ) -> int:
     validated = NicheKnowledgePack.model_validate(niche_pack)
     timestamp = created_at or _utc_now()
@@ -339,7 +344,8 @@ def save_niche_pack(
             _datetime_to_text(timestamp),
         ),
     )
-    connection.commit()
+    if commit:
+        connection.commit()
     return int(cursor.lastrowid)
 
 

@@ -15,6 +15,11 @@ from outreach_mvp.niche_intelligence.contract import (
     PersistenceIntegrityError,
     RunNotFoundError,
 )
+from outreach_mvp.niche_intelligence.pipeline import (
+    NicheIntelligencePipelineExecutionError,
+    NicheIntelligencePipelineIntegrityError,
+    NicheIntelligencePipelineLifecycleError,
+)
 
 
 LOGGER = logging.getLogger("outreach_mvp.api")
@@ -65,6 +70,31 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             code="persistence_integrity_error",
             message="A persistence integrity problem occurred.",
+        ),
+    )
+    app.add_exception_handler(
+        NicheIntelligencePipelineLifecycleError,
+        _handler(
+            status_code=status.HTTP_409_CONFLICT,
+            code="run_not_executable",
+            message="Run is not executable from its current state.",
+            log_level=logging.INFO,
+        ),
+    )
+    app.add_exception_handler(
+        NicheIntelligencePipelineIntegrityError,
+        _handler(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="pipeline_integrity_error",
+            message="A pipeline integrity problem occurred.",
+        ),
+    )
+    app.add_exception_handler(
+        NicheIntelligencePipelineExecutionError,
+        _handler(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="pipeline_execution_error",
+            message="Niche Intelligence pipeline execution failed.",
         ),
     )
 

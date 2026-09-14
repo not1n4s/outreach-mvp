@@ -29,6 +29,10 @@ from outreach_mvp.niche_intelligence.contract import (
     PersistenceIntegrityError,
     RunNotFoundError,
 )
+from outreach_mvp.niche_intelligence.pipeline import (
+    NicheIntelligencePipelineExecutionError,
+    NicheIntelligencePipelineLifecycleError,
+)
 from outreach_mvp.niche_intelligence.service import PersistedNicheIntelligenceService
 from test_niche_pack import pack_data
 
@@ -105,14 +109,46 @@ class FakeNicheIntelligenceService:
             raise RunNotFoundError(f"Unknown run: {run_id}") from exc
 
 
+class FakeNicheIntelligencePipeline:
+    def __init__(self) -> None:
+        self.execute_calls: list[str] = []
+        self.results: dict[str, NicheIntelligenceResult] = {
+            "run_1": NicheIntelligenceResult(run=completed_run(), pack=NicheKnowledgePack.model_validate(pack_data()))
+        }
+        self.errors: dict[str, Exception] = {}
+
+    def execute(self, run_id: str) -> NicheIntelligenceResult:
+        self.execute_calls.append(run_id)
+        error = self.errors.get(run_id)
+        if error is not None:
+            raise error
+        try:
+            return self.results[run_id]
+        except KeyError as exc:
+            raise RunNotFoundError(f"Unknown run: {run_id}") from exc
+
+
 @pytest.fixture
 def fake_service() -> FakeNicheIntelligenceService:
     return FakeNicheIntelligenceService()
 
 
 @pytest.fixture
+def fake_pipeline() -> FakeNicheIntelligencePipeline:
+    return FakeNicheIntelligencePipeline()
+
+
+@pytest.fixture
 def client(fake_service: FakeNicheIntelligenceService) -> TestClient:
     return TestClient(create_app(service=fake_service))
+
+
+@pytest.fixture
+def execution_client(
+    fake_service: FakeNicheIntelligenceService,
+    fake_pipeline: FakeNicheIntelligencePipeline,
+) -> TestClient:
+    return TestClient(create_app(service=fake_service, pipeline=fake_pipeline))
 
 
 def temp_settings(db_path: Path) -> Settings:
@@ -234,6 +270,54 @@ def test_pending_run_result_returns_null_pack(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["pack"] is None
+
+
+def test_execute_run_success_returns_completed_result(
+    execution_client: TestClient,
+    fake_pipeline: FakeNicheIntelligencePipeline,
+) -> None:
+    response = execution_client.post("/v1/niche-intelligence/runs/run_1/execute")
+
+    assert response.status_code == 200
+    assert response.json()["run"]["status"] == "completed"
+    assert response.json()["pack"]["niche"] == "HVAC contractors"
+    assert fake_pipeline.execute_calls == ["run_1"]
+
+
+def test_execute_unknown_run_maps_to_404(execution_client: TestClient) -> None:
+    response = execution_client.post("/v1/niche-intelligence/runs/missing/execute")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "run_not_found"
+
+
+def test_execute_duplicate_lifecycle_maps_to_409(
+    execution_client: TestClient,
+    fake_pipeline: FakeNicheIntelligencePipeline,
+) -> None:
+    fake_pipeline.errors["run_1"] = NicheIntelligencePipelineLifecycleError("already running")
+
+    response = execution_client.post("/v1/niche-intelligence/runs/run_1/execute")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "run_not_executable"
+
+
+def test_execute_pipeline_failure_is_sanitized(
+    execution_client: TestClient,
+    fake_pipeline: FakeNicheIntelligencePipeline,
+    tmp_path: Path,
+) -> None:
+    fake_pipeline.errors["run_1"] = NicheIntelligencePipelineExecutionError(
+        f"raw provider failure SELECT * FROM niche_runs at {tmp_path / 'outreach.db'}"
+    )
+
+    response = execution_client.post("/v1/niche-intelligence/runs/run_1/execute")
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "pipeline_execution_error"
+    assert "SELECT" not in response.text
+    assert "outreach.db" not in response.text
 
 
 def test_completed_run_with_valid_pack_returns_200(
@@ -493,6 +577,7 @@ def test_product_api_surface_is_limited(fake_service: FakeNicheIntelligenceServi
         ("POST", "/v1/niche-intelligence/runs"),
         ("GET", "/v1/niche-intelligence/runs/{run_id}"),
         ("GET", "/v1/niche-intelligence/runs/{run_id}/result"),
+        ("POST", "/v1/niche-intelligence/runs/{run_id}/execute"),
     }
 
 
