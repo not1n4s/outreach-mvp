@@ -18,6 +18,8 @@ class CampaignService:
         self.auditor = auditor
         from outreach_mvp.audit.store import AuditStore
         self.audit_store = AuditStore(store)
+        from outreach_mvp.outreach.service import OutreachService
+        self.outreach = OutreachService(store, self.audit_store)
 
     def create(self, request: CampaignRequest) -> Campaign:
         return self.store.create(request)
@@ -68,12 +70,13 @@ class CampaignService:
                         prospect, audit = self.auditor.audit(campaign, prospect)
                         self.store.save_prospect(prospect)
                         self.audit_store.save(audit)
+                        self.outreach.generate(prospect, audit)
                     except AuditError:
                         prospect.audit_status = "failed"
                         self.store.save_prospect(prospect)
                         campaign.issues.append("A prospect audit failed; no opportunity fabricated.")
             campaign.state = "review"
-            campaign.stage = "Audit complete" if self.auditor else "Qualification complete"
+            campaign.stage = "Review" if self.auditor else "Qualification complete"
             return self.store.save(campaign)
         except (CampaignError, NicheIntelligenceError, NicheIntelligencePipelineError) as exc:
             campaign.state = "failed"

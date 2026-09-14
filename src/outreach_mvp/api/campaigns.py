@@ -1,10 +1,11 @@
 """Thin campaign/prospect transport boundary."""
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from outreach_mvp.campaigns.contract import CampaignRequest, Campaign, Prospect
 from outreach_mvp.campaigns.store import CampaignError, CampaignNotFoundError, CampaignConflictError
+from outreach_mvp.outreach.contract import ReviewDecision, SendRequest, OutreachDraft
 
 
 def register_campaign_routes(app, service):
@@ -42,6 +43,27 @@ def register_campaign_routes(app, service):
     def audit(prospect_id: str):
         service.store.prospect(prospect_id)
         return service.audit_store.latest(prospect_id)
+
+    @router.get("/outreach", response_model=list[OutreachDraft])
+    def drafts(campaign_id: str | None = None):
+        return service.outreach.list(campaign_id)
+
+    @router.get("/outreach/{draft_id}", response_model=OutreachDraft)
+    def draft(draft_id: str):
+        return service.outreach.get(draft_id)
+
+    @router.post("/outreach/{draft_id}/review", response_model=OutreachDraft)
+    def review(draft_id: str, payload: ReviewDecision):
+        return service.outreach.review(draft_id, payload)
+
+    @router.get("/outreach/{draft_id}/export")
+    def export(draft_id: str, part: int = 0):
+        return Response(service.outreach.export(draft_id, part), media_type="message/rfc822",
+                        headers={"Content-Disposition": 'attachment; filename="outreach.eml"'})
+
+    @router.post("/outreach/{draft_id}/send", response_model=OutreachDraft)
+    def send(draft_id: str, payload: SendRequest):
+        return service.outreach.send(draft_id, payload)
 
     async def campaign_error(request: Request, exc: CampaignError):
         code = 404 if isinstance(exc, CampaignNotFoundError) else 409 if isinstance(exc, CampaignConflictError) else 500
