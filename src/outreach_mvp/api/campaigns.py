@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse, Response
 from outreach_mvp.campaigns.contract import CampaignRequest, Campaign, Prospect
 from outreach_mvp.campaigns.store import CampaignError, CampaignNotFoundError, CampaignConflictError
 from outreach_mvp.outreach.contract import ReviewDecision, SendRequest, OutreachDraft
+from outreach_mvp.learning.service import OutcomeRequest
 
 
 def register_campaign_routes(app, service):
@@ -47,6 +48,26 @@ def register_campaign_routes(app, service):
     @router.get("/outreach", response_model=list[OutreachDraft])
     def drafts(campaign_id: str | None = None):
         return service.outreach.list(campaign_id)
+
+    @router.get("/metrics/overview")
+    def overview():
+        return service.learning.overview()
+
+    @router.get("/metrics/results")
+    def results(campaign_id: str | None = None):
+        return service.learning.metrics(campaign_id)
+
+    @router.get("/metrics/compare")
+    def compare(group_by: str = "campaign"):
+        return service.learning.compare(group_by)
+
+    @router.get("/outcomes")
+    def outcomes(draft_id: str | None = None):
+        return service.learning.outcomes(draft_id)
+
+    @router.post("/outreach/{draft_id}/outcomes", status_code=201)
+    def record_outcome(draft_id: str, payload: OutcomeRequest):
+        return service.learning.record(draft_id, payload)
 
     @router.get("/outreach/{draft_id}", response_model=OutreachDraft)
     def draft(draft_id: str):

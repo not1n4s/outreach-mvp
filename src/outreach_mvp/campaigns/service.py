@@ -20,6 +20,8 @@ class CampaignService:
         self.audit_store = AuditStore(store)
         from outreach_mvp.outreach.service import OutreachService
         self.outreach = OutreachService(store, self.audit_store)
+        from outreach_mvp.learning.service import LearningService
+        self.learning = LearningService(store, self.outreach)
 
     def create(self, request: CampaignRequest) -> Campaign:
         return self.store.create(request)
